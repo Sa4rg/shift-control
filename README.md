@@ -28,7 +28,7 @@ This is **not** a POS, an inventory system, or a billing platform. It exists to 
 - Open a shift (one open shift at a time per staff member)
 - Register sales with multiple items, apply discounts (loyalty card, voucher, manual), split payments across cash, card, Glovo online, or Glovo cash
 - Mark sales as invoiced or keep them pending
-- Edit or cancel sales while the shift is open
+- Cancel a registered sale and register it again if it needs a correction (sales are not editable once registered, by design, to keep a clear history)
 - Preview shift closing totals before confirming
 - Close the shift — the app calculates the expected cash amount and flags any difference
 - Report incidents directly from the shift or from any sale
@@ -54,7 +54,8 @@ This is **not** a POS, an inventory system, or a billing platform. It exists to 
 | Authentication | JWT — Staff login: username + PIN · Admin login: username + password |
 | Mobile app | React Native · Expo · TypeScript · Expo Router |
 | Local infrastructure | Docker Compose |
-| CI | Jenkins (local Docker-based pipeline) |
+| CI | GitHub Actions (backend and mobile jobs); optional local Jenkins setup |
+| Deployment | Backend on Railway · PostgreSQL on Supabase · Android build with Expo EAS |
 
 ## Project structure
 
@@ -127,7 +128,7 @@ Tests use Testcontainers — Docker must be running.
 
 ## API overview
 
-The backend exposes 42 REST endpoints across 11 controllers. All responses use a consistent envelope:
+The backend exposes across 11 controllers. All responses use a consistent envelope:
 
 ```json
 {
@@ -148,16 +149,17 @@ Technical context is available in the [`docs/`](docs/) folder:
 | [`business-rules.md`](docs/business-rules.md) | All domain rules — shifts, sales, discounts, payments, closures, incidents, weekly reviews |
 | [`domain-model.md`](docs/domain-model.md) | Entity definitions and field specifications |
 | [`product-requirements.md`](docs/product-requirements.md) | MVP scope, what is out of scope, and success criteria |
-| [`user-stories.md`](docs/user-stories.md) | 24 user stories across all roles |
+| [`user-stories.md`](docs/user-stories.md) | user stories across all roles |
 | [`mobile-api-contract.md`](docs/mobile-api-contract.md) | Full API contract for mobile integration |
 | [`admin-mobile-api-analysis.md`](docs/admin-mobile-api-analysis.md) | Detailed audit of all admin endpoints |
-| [`phase-13-test-coverage-audit.md`](docs/phase-13-test-coverage-audit.md) | Test coverage analysis — 205 tests, gaps identified |
+| [`phase-13-test-coverage-audit.md`](docs/phase-13-test-coverage-audit.md) | Test coverage analysis — 393 tests, unit and integration tests gaps identified |
 | [`phase-14-mobile-readiness-review.md`](docs/phase-14-mobile-readiness-review.md) | Backend readiness review before mobile development |
-| [`jenkins-local-ci.md`](docs/jenkins-local-ci.md) | Local CI setup with Docker + Jenkins |
+| [`jenkins-local-ci.md`](docs/jenkins-local-ci.md) | Local CI setup with Docker + Jenkins (experimental)|
 
 ## Current status
 
-The MVP is feature-complete. Both backend and mobile app are implemented and integrated.
+The MVP is implemented and in use at the store where it was built.
+Backend deployed on Railway, database on Supabase, Android internal build through Expo EAS.
 
 ### Backend
 
@@ -171,25 +173,25 @@ The MVP is feature-complete. Both backend and mobile app are implemented and int
 - [x] Incidents — create, list, resolve (admin only), link to shift / closure / sale
 - [x] Reports — daily, weekly, and monthly per store
 - [x] Weekly Admin Reviews — create, list, detail; grouped by staff and store
-- [x] Security — Spring Security with role-based access control; credentials hashed; generic auth error messages (OWASP compliant)
+- [x] Security: Spring Security with role-based access control, Argon2 password hashing, login rate limiting, generic authentication error messages
+- [x] Tests: 393 backend tests (JUnit 5, Mockito, and Spring Boot integration tests with Testcontainers)
 - [x] Database migrations — Flyway manages all schema changes
-- [x] CI pipeline — local Jenkins with Testcontainers (205+ tests passing)
+- [x] CI: GitHub Actions workflow for backend and mobile
+- [x] Backend deployment (containerized or hosted)
+- [x] Production environment configuration (environment variables, secrets management)
+- [x] Security hardening review
 
 ### Mobile app
 
 - [x] Authentication flow — staff login (PIN), admin login (password), session restore on app launch
-- [x] Staff screens — home dashboard, open shift, register sales, edit/cancel sales, invoice sales, shift history, shift closure (preview + confirm), incidents
+- [x] Staff screens — home dashboard, open shift, register sales, cancel sales, invoice sales, shift history, shift closure (preview + confirm), incidents
 - [x] Admin screens — dashboard, store management, user management, shift browser, sale detail (read-only), incident management (create + resolve), daily/weekly/monthly reports, weekly admin reviews
 - [x] Shared components — AppTopBar, ErrorMessage, LoadingState, StatusBadge, EmptyState
 - [x] API layer — typed API client with Bearer auth, request/response envelope handling, error normalization
+- [x] Mobile app build and deployment (Expo EAS or similar)
 
 ### What comes next
 
 The project is heading into its final phase before production:
 
-- [ ] Production environment configuration (environment variables, secrets management)
-- [ ] Security hardening review
-- [ ] HTTPS / TLS setup
-- [ ] Mobile app build and deployment (Expo EAS or similar)
-- [ ] Backend deployment (containerized or hosted)
 - [ ] Final end-to-end QA pass
